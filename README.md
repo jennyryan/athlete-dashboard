@@ -1,0 +1,46 @@
+# Performance Lab
+
+An interactive dashboard for college athlete strength, power and speed testing. It was built from the team's testing spreadsheet, with **every athlete's name replaced by a made-up one and photos replaced by illustrated avatars**.
+
+- **Team:** leaderboards by test and position, the latest testing day's biggest gains, and testing-day history
+- **Athletes:** a searchable roster with each athlete's overall score
+- **Athlete profile:** a trend chart with team and position averages, a radar profile and a first-vs-latest trend report
+- **Enter data:** a spreadsheet-style grid for logging a testing day, plus Excel/CSV import with a preview
+- **Tests:** edit units, "lower is better" and the range used for 0–100 scores
+
+Built with Next.js 16, shadcn/ui, Recharts (via shadcn charts), Motion, Drizzle ORM and Postgres (Neon or the built-in local database).
+
+## Run it locally
+
+```bash
+npm install
+npm run db:setup   # creates tables and loads data/seed.json
+npm run dev
+```
+
+Open http://localhost:3000. With no `DATABASE_URL`, data is stored in `./.pglite`, a local Postgres database that needs no account.
+
+`npm run db:reset` wipes the database and reloads the seed data. Stop the dev server first, because only one process can open the local database at a time.
+
+## Use Neon
+
+1. Create a free project at neon.tech and copy its connection string.
+2. Put it in `.env.local` as `DATABASE_URL=...`. See `.env.example`.
+3. Run `npm run db:setup`.
+
+To deploy, import the repo into Vercel, add the same `DATABASE_URL`, and deploy. There's no login, so anyone with the URL can view and edit the data.
+
+## Scoring
+
+A result's score is where it falls between the test's low and high values, scaled 0–100 and capped at both ends. For timed tests, where lower is better, the scale is flipped. Ranges come from the original sheet's "Test Set-up" tab. You can edit them on the Tests page.
+
+## Rebuilding the seed data from a spreadsheet
+
+```bash
+npm run seed:build -- path/to/sheet.xlsx
+npm run db:reset
+```
+
+`scripts/build-seed.ts` reads the Data, Athlete Info and Test Set-up tabs. It anonymizes names, converts broad jumps from feet and inches to inches, stores `DNT` as "did not test", and skips rows whose date can't be read. **Keep the original spreadsheet out of git.** `*.xlsx` and `*.csv` are already ignored.
+
+Assumption: lift results (bench, squats, power clean) are in kg, and body weight is in lb.
