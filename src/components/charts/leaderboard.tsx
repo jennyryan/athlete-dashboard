@@ -20,10 +20,13 @@ export function Leaderboard({
   tests,
   athletes,
   boards,
+  period = null,
 }: {
   tests: TestInfo[];
   athletes: AthleteLite[];
   boards: Board[];
+  /** e.g. "in 2024" or "on Apr 29, 2025"; null for all time. */
+  period?: string | null;
 }) {
   const router = useRouter();
   const scorable = tests.filter((t) => t.slug !== "bw" && (boards.find((b) => b.testId === t.id)?.entries.length ?? 0) > 0);
@@ -76,7 +79,8 @@ export function Leaderboard({
           <div>
             <CardTitle>Leaderboard</CardTitle>
             <CardDescription>
-              Top 10 by {mode === "best" ? "personal best" : "most recent result"}. Click a bar to open the athlete.
+              Top 10 by {mode === "best" ? "best result" : "most recent result"}
+              {period ? ` ${period}` : ""}. Click a bar to open the athlete.
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -118,7 +122,7 @@ export function Leaderboard({
           ) : (
             <ChartContainer config={{}} className="aspect-auto w-full" style={{ height: 40 + top.length * 34 }}>
               <BarChart
-                key={`${test.id}-${position}-${mode}`}
+                key={`${test.id}-${position}-${mode}-${period}`}
                 data={top}
                 layout="vertical"
                 margin={{ top: 0, right: 72, bottom: 0, left: 0 }}
@@ -184,7 +188,7 @@ export function Leaderboard({
         </CardHeader>
         <CardContent>
           <ChartContainer config={{}} className="aspect-auto h-80 w-full">
-            <BarChart key={`${test.id}-${mode}`} data={byPosition} margin={{ top: 20, right: 4, bottom: 0, left: -20 }}>
+            <BarChart key={`${test.id}-${mode}-${period}`} data={byPosition} margin={{ top: 20, right: 4, bottom: 0, left: -20 }}>
               <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
               <XAxis dataKey="pos" tickLine={false} axisLine={{ stroke: "var(--chart-grid)" }} tick={{ fontSize: 11 }} />
               <YAxis domain={[0, 100]} tickLine={false} axisLine={false} ticks={[0, 25, 50, 75, 100]} />

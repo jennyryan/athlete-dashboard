@@ -1,64 +1,74 @@
 import { format, parseISO } from "date-fns";
-import { ArrowUpRight, CalendarDays, ClipboardList, Dumbbell, Users } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AthleteAvatar } from "@/components/athlete-avatar";
 import { Leaderboard } from "@/components/charts/leaderboard";
 import { TestingDaysChart } from "@/components/charts/testing-days";
-import { AnimatedNumber, Stagger, StaggerItem } from "@/components/motion";
+import { Stagger, StaggerItem } from "@/components/motion";
 import { PageHeader } from "@/components/page-header";
+import { PeriodFilter } from "@/components/period-filter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { buildTeamOverview } from "@/lib/analytics";
+import { buildTeamOverview, type DateRange } from "@/lib/analytics";
 import { getDataset } from "@/lib/data";
 import { formatValue } from "@/lib/scoring";
 
-export default function TeamPage() {
+type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
+
+export default function TeamPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <>
-      <PageHeader title="Team overview" description="Strength, power and speed testing across the roster." />
-      <Suspense fallback={<TeamSkeleton />}>
-        <TeamContent />
-      </Suspense>
-    </>
+    <Suspense fallback={<TeamSkeleton />}>
+      <TeamContent searchParams={searchParams} />
+    </Suspense>
   );
 }
 
-async function TeamContent() {
-  const data = await getDataset();
-  const team = buildTeamOverview(data);
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
+
+async function TeamContent({ searchParams }: { searchParams: SearchParams }) {
+  const [params, data] = await Promise.all([searchParams, getDataset()]);
+  const allDates = [...new Set(data.results.map((r) => r.testedOn))].sort();
+
+  // Only accept a year or session that exists in the data; otherwise show everything.
+  const sessionParam = one(params.session);
+  const session = sessionParam && allDates.includes(sessionParam) ? sessionParam : null;
+  const yearParam = session ? session.slice(0, 4) : one(params.year);
+  const year = yearParam && allDates.some((d) => d.startsWith(yearParam)) ? yearParam : null;
+  const range: DateRange = session
+    ? { from: session, to: session }
+    : year
+      ? { from: `${year}-01-01`, to: `${year}-12-31` }
+      : null;
+  const period = session ? `on ${format(parseISO(session), "MMM d, yyyy")}` : year ? `in ${year}` : null;
+
+  const team = buildTeamOverview(data, range);
   const athleteById = new Map(data.athletes.map((a) => [a.id, a]));
   const testById = new Map(data.tests.map((t) => [t.id, t]));
 
-  const stats = [
-    { label: "Athletes", value: team.totals.athletes, icon: Users },
-    { label: "Results logged", value: team.totals.results, icon: ClipboardList },
-    { label: "Testing days", value: team.totals.days, icon: CalendarDays },
-    { label: "Tested last session", value: team.totals.lastDayAthletes, icon: Dumbbell },
-  ];
+  const gainsFrom = !team.lastDay
+    ? null
+    : session
+      ? "this testing day"
+      : year
+        ? `the last testing day of ${year}, ${format(parseISO(team.lastDay), "MMM d")}`
+        : `the latest testing day, ${format(parseISO(team.lastDay), "MMM d, yyyy")}`;
 
   return (
+    <>
+      <PageHeader title="Team overview" description="Strength, power and speed testing across the roster.">
+        <PeriodFilter
+          sessions={team.testingDays.map(({ date, athletes }) => ({ date, athletes }))}
+          year={year}
+          session={session}
+        />
+      </PageHeader>
     <div className="grid gap-6">
-      <Stagger className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {stats.map((s) => (
-          <StaggerItem key={s.label}>
-            <Card size="sm">
-              <CardContent className="flex items-start justify-between">
-                <div>
-                  <div className="text-sm text-muted-foreground">{s.label}</div>
-                  <AnimatedNumber value={s.value} className="mt-1 block text-3xl font-semibold tracking-tight" />
-                </div>
-                <s.icon className="size-5 text-muted-foreground" aria-hidden />
-              </CardContent>
-            </Card>
-          </StaggerItem>
-        ))}
-      </Stagger>
-
       <Leaderboard
         tests={data.tests}
         athletes={data.athletes.map(({ id, name, position }) => ({ id, name, position }))}
         boards={team.leaderboards}
+        period={period}
       />
 
       <div className="grid gap-6 lg:grid-cols-5">
@@ -66,14 +76,14 @@ async function TeamContent() {
           <CardHeader>
             <CardTitle>Biggest gains</CardTitle>
             <CardDescription>
-              {team.lastDay
-                ? `From the latest testing day, ${format(parseISO(team.lastDay), "MMM d, yyyy")}, compared with each athlete's previous result.`
-                : "No testing days yet."}
+              {gainsFrom
+                ? `From ${gainsFrom}, compared with each athlete's previous result.`
+                : "No testing days in this period."}
             </CardDescription>
           </CardHeader>
           <CardContent>
             {team.improvements.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">Nobody retested on the latest day.</p>
+              <p className="py-6 text-center text-sm text-muted-foreground">Nobody improved on a retest that day.</p>
             ) : (
               <Stagger className="grid gap-1">
                 {team.improvements.map((imp) => {
@@ -107,7 +117,9 @@ async function TeamContent() {
         <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle>Testing days</CardTitle>
-            <CardDescription>How many athletes tested on each day.</CardDescription>
+            <CardDescription>
+              How many athletes tested on each day. Click a bar to view that session.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <TestingDaysChart days={team.testingDays} />
@@ -115,18 +127,15 @@ async function TeamContent() {
         </Card>
       </div>
     </div>
+    </>
   );
 }
 
 function TeamSkeleton() {
   return (
-    <div className="grid gap-6">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-24 rounded-xl" />
-        ))}
-      </div>
+    <>
+      <PageHeader title="Team overview" description="Strength, power and speed testing across the roster." />
       <Skeleton className="h-[440px] rounded-xl" />
-    </div>
+    </>
   );
 }

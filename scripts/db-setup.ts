@@ -49,7 +49,16 @@ async function main() {
 
   const athleteRows = await db
     .insert(athletes)
-    .values(seed.athletes.map(({ name, classYear, sport, position, avatarSeed }) => ({ name, classYear, sport, position, avatarSeed })))
+    .values(
+      seed.athletes.map(({ name, classYear, heightIn, sport, position, avatarSeed }) => ({
+        name,
+        classYear,
+        heightIn: heightIn ?? null,
+        sport,
+        position,
+        avatarSeed,
+      })),
+    )
     .returning({ id: athletes.id });
   const athleteId = new Map(seed.athletes.map((a, i) => [a.key, athleteRows[i].id]));
 

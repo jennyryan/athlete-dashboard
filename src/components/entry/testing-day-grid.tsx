@@ -193,7 +193,7 @@ export function TestingDayGrid({
                     }
                     className={cn(
                       "rounded-full border px-2.5 py-1 text-xs transition-colors",
-                      on ? "border-foreground/20 bg-foreground text-background" : "text-muted-foreground hover:bg-muted",
+                      on ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
                     )}
                   >
                     {t.name}
@@ -216,7 +216,7 @@ export function TestingDayGrid({
                   onClick={() => setPos(p)}
                   className={cn(
                     "rounded-full border px-2.5 py-1 text-xs transition-colors",
-                    pos === p ? "border-foreground/20 bg-foreground text-background" : "text-muted-foreground hover:bg-muted",
+                    pos === p ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
                   )}
                 >
                   {p ?? "All"}

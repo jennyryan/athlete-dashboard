@@ -10,7 +10,8 @@
     "db:generate": "drizzle-kit generate",
     "db:setup": "tsx scripts/db-setup.ts",
     "db:reset": "tsx scripts/db-setup.ts --reset",
-    "seed:build": "tsx scripts/build-seed.ts"
+    "seed:build": "tsx scripts/build-seed.ts",
+    "seed:roster": "tsx scripts/build-roster-seed.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

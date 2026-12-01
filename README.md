@@ -1,6 +1,6 @@
 # Performance Lab
 
-An interactive dashboard for college athlete strength, power and speed testing. It was built from the team's testing spreadsheet, with **every athlete's name replaced by a made-up one and photos replaced by illustrated avatars**.
+An interactive dashboard for college athlete strength, power and speed testing. The roster's positions, class years, heights and weights come from a real 2026 college football roster, but **every name is made up, photos are illustrated avatars, and all test results are generated**. Jersey numbers, hometowns and schools are left out so no athlete can be matched to a real player.
 
 - **Team:** leaderboards by test and position, the latest testing day's biggest gains, and testing-day history
 - **Athletes:** a searchable roster with each athlete's overall score
@@ -34,7 +34,18 @@ To deploy, import the repo into Vercel, add the same `DATABASE_URL`, and deploy.
 
 A result's score is where it falls between the test's low and high values, scaled 0–100 and capped at both ends. For timed tests, where lower is better, the scale is flipped. Ranges come from the original sheet's "Test Set-up" tab. You can edit them on the Tests page.
 
-## Rebuilding the seed data from a spreadsheet
+## Rebuilding the seed data
+
+`data/seed.json` is generated from `data/roster-2026.json` (position, class, height and weight only, in shuffled order):
+
+```bash
+npm run seed:roster   # regenerates names, avatars and test results
+npm run db:reset
+```
+
+The generator gives each athlete a profile from their position group and body weight, plus yearly gains since they arrived (freshmen in summer 2026, 5th-years in summer 2022). Each athlete's latest body weight is their roster weight.
+
+### From a testing spreadsheet
 
 ```bash
 npm run seed:build -- path/to/sheet.xlsx

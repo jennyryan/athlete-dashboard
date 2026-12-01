@@ -17,6 +17,8 @@ export const athletes = pgTable("athletes", {
   classYear: text("class_year"),
   sport: text("sport").notNull().default("FB"),
   position: text("position").notNull(),
+  /** Height in inches, when known. */
+  heightIn: integer("height_in"),
   avatarSeed: text("avatar_seed").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

@@ -62,7 +62,7 @@ export function ProfileRadar({ summaries, athleteName }: { summaries: TestSummar
                 onClick={() => toggle(s.test.slug)}
                 className={cn(
                   "rounded-full border px-2.5 py-1 text-xs transition-colors",
-                  on ? "border-foreground/20 bg-foreground text-background" : "text-muted-foreground hover:bg-muted",
+                  on ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
                 )}
               >
                 {s.test.name}

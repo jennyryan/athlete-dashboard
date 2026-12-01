@@ -50,6 +50,11 @@ async function Profile({ params }: { params: PageProps<"/athletes/[id]">["params
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 <Badge variant="secondary">{athlete.position}</Badge>
                 {athlete.classYear && <Badge variant="outline">{athlete.classYear}</Badge>}
+                {athlete.heightIn && (
+                  <Badge variant="outline">
+                    {Math.floor(athlete.heightIn / 12)}′ {athlete.heightIn % 12}″
+                  </Badge>
+                )}
                 <Badge variant="outline">{athlete.sport === "FB" ? "Football" : athlete.sport}</Badge>
               </div>
             </div>

@@ -19,7 +19,7 @@ export function SiteNav() {
   const { resolvedTheme, setTheme } = useTheme();
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-primary/60 bg-nav text-nav-foreground">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6">
         <Link href="/" className="mr-2 flex items-center gap-2 font-semibold tracking-tight">
           <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
@@ -35,8 +35,8 @@ export function SiteNav() {
                 key={href}
                 href={href}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-                  active && "bg-muted font-medium text-foreground",
+                  "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap text-nav-foreground/70 transition-colors hover:bg-white/10 hover:text-nav-foreground",
+                  active && "bg-primary font-medium text-primary-foreground hover:bg-primary",
                 )}
               >
                 <Icon className="size-4" />
@@ -48,6 +48,7 @@ export function SiteNav() {
         <Button
           variant="ghost"
           size="icon"
+          className="text-nav-foreground hover:bg-white/10 hover:text-nav-foreground"
           aria-label="Toggle dark mode"
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
         >

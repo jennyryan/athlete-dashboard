@@ -18,6 +18,7 @@ export type SeedFile = {
     key: string;
     name: string;
     classYear: string | null;
+    heightIn?: number | null;
     sport: string;
     position: string;
     avatarSeed: string;
