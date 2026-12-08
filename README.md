@@ -28,7 +28,7 @@ Open http://localhost:3000. With no `DATABASE_URL`, data is stored in `./.pglite
 2. Put it in `.env.local` as `DATABASE_URL=...`. See `.env.example`.
 3. Run `npm run db:setup`.
 
-To deploy, import the repo into Vercel, add the same `DATABASE_URL`, and deploy. There's no login, so anyone with the URL can view and edit the data.
+To deploy, import the repo into Vercel and add a Neon database from its Storage tab (or set `DATABASE_URL` yourself), then deploy. Each Vercel build runs `npm run vercel-build`, which runs `db:setup` first: it applies new migrations and loads the seed into an empty database. There's no login, so anyone with the URL can view and edit the data.
 
 ## Scoring
 
