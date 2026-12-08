@@ -9,7 +9,7 @@ import { getDataset, getRosterEntries } from "@/lib/data";
 import { average } from "@/lib/scoring";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
-const DESCRIPTION = "Names and avatars are made up for this demo.";
+const DESCRIPTION = "Names, photos and results are made up for this demo.";
 
 export default function AthletesPage({ searchParams }: { searchParams: SearchParams }) {
   return (

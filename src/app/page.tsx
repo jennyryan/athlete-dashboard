@@ -55,7 +55,7 @@ async function TeamContent({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <PageHeader title="Team Overview" description="Strength, power and speed testing across the roster.">
+      <PageHeader title="Team Overview">
         <PeriodFilter
           sessions={team.testingDays.map(({ date, athletes }) => ({ date, athletes }))}
           year={year}
@@ -120,7 +120,7 @@ async function TeamContent({ searchParams }: { searchParams: SearchParams }) {
 function TeamSkeleton() {
   return (
     <>
-      <PageHeader title="Team Overview" description="Strength, power and speed testing across the roster." />
+      <PageHeader title="Team Overview" />
       <Skeleton className="h-[440px] rounded-xl" />
     </>
   );

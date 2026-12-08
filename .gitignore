@@ -45,3 +45,6 @@ next-env.d.ts
 *.xlsx
 *.csv
 !.env.example
+
+# Faces downloaded from Generated Photos for npm run seed:headshots
+/.headshot-candidates

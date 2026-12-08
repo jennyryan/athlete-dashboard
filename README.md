@@ -1,8 +1,8 @@
 # Performance Lab
 
-An interactive dashboard for college athlete strength, power and speed testing. The roster's positions, class years, heights and weights come from a real 2026 college football roster, but **every name is made up, photos are illustrated avatars, and all test results are generated**. Jersey numbers, hometowns and schools are left out so no athlete can be matched to a real player.
+An interactive dashboard for college athlete strength, power and speed testing. The roster's positions, class years, heights and weights come from a real 2026 college football roster, but **every name is made up, photos are AI-generated faces of people who don't exist, and all test results are generated**. Jersey numbers, hometowns and schools are left out so no athlete can be matched to a real player.
 
-- **Team:** leaderboards by test and position, the latest testing day's biggest gains, and testing-day history
+- **Team:** leaderboards by test and position and the latest testing day's biggest gains, filterable by year or testing day
 - **Athletes:** season rosters (an athlete can be on several), each searchable with the athlete's class that season and overall score
 - **Athlete profile:** a trend chart with team and position averages, a radar profile and a first-vs-latest trend report
 - **Testing sessions:** start a named session (dates, tests, roster and ad hoc athletes), see its progress at a glance, and log results in a spreadsheet-style grid; open and completed sessions are kept, plus Excel/CSV import with a preview
@@ -44,6 +44,20 @@ npm run db:reset
 ```
 
 The generator gives each athlete a profile from their position group and body weight, plus yearly gains since they arrived (freshmen in summer 2026, 5th-years in summer 2022). Each athlete's latest body weight is their roster weight.
+
+### Headshots
+
+Seeded athletes are shown with AI-generated faces of people who don't exist, from [Generated Photos](https://generated.photos). On macOS:
+
+1. On https://generated.photos/faces, filter for young-adult men and download faces (JPG, PNG or WebP) into `.headshot-candidates/` (git ignores it).
+2. Optionally list the ones to use, one filename per line, in `.headshot-candidates/picks.txt`. Otherwise every image there is used, in filename order.
+3. Run:
+
+```bash
+npm run seed:headshots   # saves public/headshots/<avatarSeed>.jpg and src/lib/headshots.json
+```
+
+Rerun it after `npm run seed:roster`, since new seed data has new avatar seeds. Athletes without a face, including anyone added in the app, get an illustrated avatar. Check Generated Photos' license for your use: its free faces require a link back to the site.
 
 ### From a testing spreadsheet
 

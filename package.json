@@ -11,7 +11,8 @@
     "db:setup": "tsx scripts/db-setup.ts",
     "db:reset": "tsx scripts/db-setup.ts --reset",
     "seed:build": "tsx scripts/build-seed.ts",
-    "seed:roster": "tsx scripts/build-roster-seed.ts"
+    "seed:roster": "tsx scripts/build-roster-seed.ts",
+    "seed:headshots": "tsx scripts/assign-headshots.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
