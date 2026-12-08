@@ -106,7 +106,12 @@ const avgWeight = (g: string) => {
   return w.reduce((a, b) => a + b, 0) / w.length;
 };
 
-const seed: SeedFile = { tests, athletes: [], results: [] };
+const seed: SeedFile = { tests, athletes: [], rosters: [], sessions: [], results: [] };
+
+/** Who was on the roster for each session (by date), whether or not they showed up. */
+const scheduled = new Map<string, string[]>();
+/** Per-athlete details kept for generating the open session afterwards. */
+const later: { key: string; weightLb: number; level: (cat: string) => number }[] = [];
 
 roster.forEach((r, i) => {
   const key = `a${i + 1}`;
@@ -138,6 +143,14 @@ roster.forEach((r, i) => {
   // Weight in earlier sessions trends up to the roster weight.
   const startWeight = r.weightLb - Math.min(25, 6 * yearsBefore(start)) - Math.max(0, normal(4));
 
+  for (const s of mine) scheduled.set(s.date, [...(scheduled.get(s.date) ?? []), key]);
+  later.push({
+    key,
+    weightLb: r.weightLb,
+    // A little further along than at their last session.
+    level: (cat) => base[cat as keyof typeof base] + gainPerYear[cat as keyof typeof gainPerYear] * 0.35,
+  });
+
   for (const s of mine) {
     // Most athletes make most sessions; never skip the latest, so the roster weight shows.
     if (s.date !== last && rand() < 0.12) continue;
@@ -164,9 +177,75 @@ roster.forEach((r, i) => {
   }
 });
 
+const SEASON: Record<string, string> = { "01": "Winter", "04": "Spring", "07": "Summer" };
+for (const s of SESSIONS) {
+  seed.sessions!.push({
+    name: `${SEASON[s.date.slice(5, 7)]} Testing ${s.date.slice(0, 4)}`,
+    startDate: s.date,
+    endDate: s.date,
+    completed: true,
+    tests: s.battery,
+    athletes: scheduled.get(s.date) ?? [],
+  });
+}
+
+// One session still in progress: three days over Nov 30 – Dec 2, 2026, about half the roster tested so far.
+const OPEN = { name: "Fall Testing 2026", startDate: "2026-11-30", endDate: "2026-12-02", battery: BATTERY.winter };
+seed.sessions!.push({
+  name: OPEN.name,
+  startDate: OPEN.startDate,
+  endDate: OPEN.endDate,
+  completed: false,
+  tests: OPEN.battery,
+  athletes: later.map((a) => a.key),
+});
+for (const a of later) {
+  if (rand() < 0.45) continue; // not tested yet
+  const date = rand() < 0.6 ? "2026-11-30" : "2026-12-01";
+  const partial = rand() < 0.2; // started but not finished
+  OPEN.battery.forEach((slug, i) => {
+    if (partial && i >= 3) return;
+    const test = tests.find((x) => x.slug === slug)!;
+    const value =
+      slug === "bw"
+        ? a.weightLb + normal(1.5)
+        : (() => {
+            const level = clamp(a.level(test.category) + normal(0.035), 0.02, 0.98);
+            const span = test.rangeHigh - test.rangeLow;
+            return test.lowerIsBetter ? test.rangeHigh - level * span : test.rangeLow + level * span;
+          })();
+    seed.results.push({ athlete: a.key, test: slug, date, value: round(value, test.unit), status: "ok" });
+  });
+}
+
+// Rosters by season (calendar year): everyone scheduled for that year's testing.
+// Class steps back a year per season from the 2026 class; transfers only appear in 2026.
+const CLASSES = ["Freshman", "Sophomore", "Junior", "Senior", "5th Year"];
+const classIn = (season: number, current: string | null) => {
+  if (!current || season === 2026) return current;
+  const i = CLASSES.indexOf(current);
+  return i < 0 ? current : CLASSES[Math.max(0, i - (2026 - season))];
+};
+const classByKey = new Map(seed.athletes.map((a) => [a.key, a.classYear]));
+const bySeason = new Map<number, Set<string>>();
+for (const s of seed.sessions!) {
+  const season = Number(s.startDate.slice(0, 4));
+  const set = bySeason.get(season) ?? new Set<string>();
+  for (const k of s.athletes) set.add(k);
+  bySeason.set(season, set);
+}
+for (const [season, keys] of [...bySeason].sort((a, b) => a[0] - b[0])) {
+  seed.rosters!.push({
+    season,
+    athletes: seed.athletes
+      .filter((a) => keys.has(a.key))
+      .map((a) => ({ key: a.key, classYear: classIn(season, classByKey.get(a.key) ?? null) })),
+  });
+}
+
 writeFileSync("data/seed.json", JSON.stringify(seed, null, 1) + "\n");
 console.log(
-  `Wrote data/seed.json: ${seed.athletes.length} athletes, ${seed.results.length} results over ${
+  `Wrote data/seed.json: ${seed.athletes.length} athletes, ${seed.sessions!.length} sessions, ${seed.results.length} results over ${
     new Set(seed.results.map((r) => r.date)).size
   } testing days`,
 );

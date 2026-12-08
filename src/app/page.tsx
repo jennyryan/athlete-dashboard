@@ -56,7 +56,7 @@ async function TeamContent({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <PageHeader title="Team overview" description="Strength, power and speed testing across the roster.">
+      <PageHeader title="Team Overview" description="Strength, power and speed testing across the roster.">
         <PeriodFilter
           sessions={team.testingDays.map(({ date, athletes }) => ({ date, athletes }))}
           year={year}
@@ -74,7 +74,7 @@ async function TeamContent({ searchParams }: { searchParams: SearchParams }) {
       <div className="grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Biggest gains</CardTitle>
+            <CardTitle>Biggest Gains</CardTitle>
             <CardDescription>
               {gainsFrom
                 ? `From ${gainsFrom}, compared with each athlete's previous result.`
@@ -116,7 +116,7 @@ async function TeamContent({ searchParams }: { searchParams: SearchParams }) {
         </Card>
         <Card className="lg:col-span-3">
           <CardHeader>
-            <CardTitle>Testing days</CardTitle>
+            <CardTitle>Testing Days</CardTitle>
             <CardDescription>
               How many athletes tested on each day. Click a bar to view that session.
             </CardDescription>
@@ -134,7 +134,7 @@ async function TeamContent({ searchParams }: { searchParams: SearchParams }) {
 function TeamSkeleton() {
   return (
     <>
-      <PageHeader title="Team overview" description="Strength, power and speed testing across the roster." />
+      <PageHeader title="Team Overview" description="Strength, power and speed testing across the roster." />
       <Skeleton className="h-[440px] rounded-xl" />
     </>
   );

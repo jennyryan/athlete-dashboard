@@ -1,9 +1,9 @@
 "use server";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { athletes, results, tests } from "@/db/schema";
+import { athletes, results, rosterEntries, testingSessionAthletes, testingSessions, testingSessionTests, tests } from "@/db/schema";
 
 // This is a demo with no login, so these actions only validate input.
 
@@ -60,7 +60,13 @@ export async function saveResults(entries: EntryInput[]) {
   return { ok: true as const, saved: toUpsert.length, cleared: toClear.length };
 }
 
-export async function createAthlete(input: { name: string; position: string; classYear: string | null }) {
+export async function createAthlete(input: {
+  name: string;
+  position: string;
+  classYear: string | null;
+  /** Also put them on this season's roster. */
+  season?: number;
+}) {
   const name = input.name.trim();
   const position = input.position.trim().toUpperCase();
   if (!name || name.length > 80) return { ok: false as const, error: "Enter a name" };
@@ -74,6 +80,8 @@ export async function createAthlete(input: { name: string; position: string; cla
       avatarSeed: crypto.randomUUID().slice(0, 10),
     })
     .returning();
+  if (Number.isInteger(input.season))
+    await db.insert(rosterEntries).values({ season: input.season!, athleteId: row.id, classYear: row.classYear });
   revalidatePath("/", "layout");
   return { ok: true as const, athlete: row };
 }
@@ -136,6 +144,257 @@ export async function updateTest(input: {
       rangeHigh: input.rangeHigh,
     })
     .where(eq(tests.id, input.id));
+  revalidatePath("/", "layout");
+  return { ok: true as const };
+}
+
+const CATEGORIES = ["Body", "Strength", "Power", "Speed"] as const;
+
+/**
+ * Adds a test. `scoreZero` and `scoreHundred` are the results that score 0 and 100;
+ * when the 100 value is smaller (a timed test), lower is better.
+ */
+export async function createTest(input: {
+  name: string;
+  unit: string;
+  category: string;
+  scoreZero: number;
+  scoreHundred: number;
+}) {
+  const name = input.name.trim();
+  const unit = input.unit.trim();
+  if (!name || name.length > 60) return { ok: false as const, error: "Enter a test name" };
+  if (!unit || unit.length > 12) return { ok: false as const, error: "Enter a unit like kg, in or s" };
+  if (!CATEGORIES.includes(input.category as (typeof CATEGORIES)[number]))
+    return { ok: false as const, error: "Pick a category" };
+  if (!Number.isFinite(input.scoreZero) || !Number.isFinite(input.scoreHundred))
+    return { ok: false as const, error: "Enter both scoring standards (the results that score 0 and 100)" };
+  if (input.scoreZero === input.scoreHundred)
+    return { ok: false as const, error: "The 0 and 100 values must be different" };
+
+  const existing = await db.select({ slug: tests.slug, name: tests.name, sortOrder: tests.sortOrder }).from(tests);
+  if (existing.some((t) => t.name.toLowerCase() === name.toLowerCase()))
+    return { ok: false as const, error: `There's already a test called ${name}` };
+
+  const base =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 40) || "test";
+  const slugs = new Set(existing.map((t) => t.slug));
+  let slug = base;
+  for (let i = 2; slugs.has(slug); i++) slug = `${base}-${i}`;
+
+  const lowerIsBetter = input.scoreHundred < input.scoreZero;
+  const [row] = await db
+    .insert(tests)
+    .values({
+      slug,
+      name,
+      unit,
+      category: input.category,
+      lowerIsBetter,
+      rangeLow: Math.min(input.scoreZero, input.scoreHundred),
+      rangeHigh: Math.max(input.scoreZero, input.scoreHundred),
+      sortOrder: Math.max(0, ...existing.map((t) => t.sortOrder)) + 1,
+    })
+    .returning();
+  revalidatePath("/", "layout");
+  return { ok: true as const, test: row };
+}
+
+/** The tests for the Start New Session dialog, loaded when it opens. */
+export async function getSessionOptions() {
+  const testList = await db
+    .select({ id: tests.id, name: tests.name })
+    .from(tests)
+    .orderBy(asc(tests.sortOrder), asc(tests.id));
+  return { tests: testList };
+}
+
+/** Marks a session complete, or reopens it. */
+export async function setSessionCompleted(id: number, completed: boolean) {
+  if (!Number.isInteger(id)) return { ok: false as const, error: "Unknown session" };
+  const [row] = await db
+    .update(testingSessions)
+    .set({ completedAt: completed ? new Date() : null })
+    .where(eq(testingSessions.id, id))
+    .returning({ id: testingSessions.id });
+  if (!row) return { ok: false as const, error: "Unknown session" };
+  revalidatePath("/", "layout");
+  return { ok: true as const };
+}
+
+/**
+ * Creates a testing session: a name, a date range and its tests. Athletes are
+ * usually added afterwards on the session page; ids or new athletes can be passed too.
+ */
+export async function createTestingSession(input: {
+  name: string;
+  startDate: string;
+  endDate: string;
+  testIds: number[];
+  athleteIds?: number[];
+  newAthletes?: { name: string; position: string }[];
+}) {
+  const name = input.name.trim();
+  if (!name || name.length > 80) return { ok: false as const, error: "Give the session a name" };
+  if (!ISO_DATE.test(input.startDate) || !ISO_DATE.test(input.endDate))
+    return { ok: false as const, error: "Pick a start and end date" };
+  if (input.endDate < input.startDate) return { ok: false as const, error: "The end date is before the start date" };
+
+  const testIds = [...new Set(input.testIds.filter(Number.isInteger))];
+  if (!testIds.length) return { ok: false as const, error: "Pick at least one test" };
+  const knownTests = await db.select({ id: tests.id }).from(tests).where(inArray(tests.id, testIds));
+  if (knownTests.length !== testIds.length) return { ok: false as const, error: "Some tests no longer exist" };
+
+  const ids = [...new Set((input.athleteIds ?? []).filter(Number.isInteger))];
+  const adhoc = (input.newAthletes ?? [])
+    .map((a) => ({ name: a.name.trim(), position: (a.position.trim() || "—").toUpperCase() }))
+    .filter((a) => a.name);
+  if (adhoc.some((a) => a.name.length > 80 || a.position.length > 6))
+    return { ok: false as const, error: "Ad hoc names must be under 80 characters, positions under 6" };
+  if (ids.length) {
+    const found = await db.select({ id: athletes.id }).from(athletes).where(inArray(athletes.id, ids));
+    if (found.length !== ids.length) return { ok: false as const, error: "Some athletes no longer exist" };
+  }
+
+  const created = adhoc.length
+    ? await db
+        .insert(athletes)
+        .values(adhoc.map((a) => ({ ...a, avatarSeed: crypto.randomUUID().slice(0, 10) })))
+        .returning({ id: athletes.id })
+    : [];
+
+  const [session] = await db
+    .insert(testingSessions)
+    .values({ name, startDate: input.startDate, endDate: input.endDate })
+    .returning();
+  const athleteIds = [...ids, ...created.map((c) => c.id)];
+  if (athleteIds.length)
+    await db.insert(testingSessionAthletes).values(athleteIds.map((athleteId) => ({ sessionId: session.id, athleteId })));
+  await db.insert(testingSessionTests).values(testIds.map((testId) => ({ sessionId: session.id, testId })));
+
+  revalidatePath("/", "layout");
+  return { ok: true as const, session, createdAthletes: created.length };
+}
+
+// --- Managing an existing session's tests and athletes -------------------------------
+// Removing a test or athlete from a session never deletes results; they stay on the
+// athlete's record and reappear if the test or athlete is added back.
+
+async function sessionExists(id: number) {
+  if (!Number.isInteger(id)) return false;
+  const [row] = await db.select({ id: testingSessions.id }).from(testingSessions).where(eq(testingSessions.id, id));
+  return !!row;
+}
+
+export async function addSessionTests(sessionId: number, testIds: number[]) {
+  const ids = [...new Set(testIds.filter(Number.isInteger))];
+  if (!(await sessionExists(sessionId)) || !ids.length) return { ok: false as const, error: "Nothing to add" };
+  const known = await db.select({ id: tests.id }).from(tests).where(inArray(tests.id, ids));
+  if (known.length !== ids.length) return { ok: false as const, error: "Some tests no longer exist" };
+  await db
+    .insert(testingSessionTests)
+    .values(ids.map((testId) => ({ sessionId, testId })))
+    .onConflictDoNothing();
+  revalidatePath("/", "layout");
+  return { ok: true as const };
+}
+
+export async function removeSessionTest(sessionId: number, testId: number) {
+  if (!(await sessionExists(sessionId))) return { ok: false as const, error: "Unknown session" };
+  const current = await db
+    .select({ testId: testingSessionTests.testId })
+    .from(testingSessionTests)
+    .where(eq(testingSessionTests.sessionId, sessionId));
+  if (current.length <= 1) return { ok: false as const, error: "A session needs at least one test" };
+  await db
+    .delete(testingSessionTests)
+    .where(and(eq(testingSessionTests.sessionId, sessionId), eq(testingSessionTests.testId, testId)));
+  revalidatePath("/", "layout");
+  return { ok: true as const };
+}
+
+/** Adds roster athletes by id, and new athletes (who join the roster too). */
+export async function addSessionAthletes(
+  sessionId: number,
+  athleteIds: number[],
+  newAthletes: { name: string; position: string }[] = [],
+  /** New athletes also join this season's roster. */
+  season?: number,
+) {
+  if (!(await sessionExists(sessionId))) return { ok: false as const, error: "Unknown session" };
+  const ids = [...new Set(athleteIds.filter(Number.isInteger))];
+  const adhoc = newAthletes
+    .map((a) => ({ name: a.name.trim(), position: (a.position.trim() || "—").toUpperCase() }))
+    .filter((a) => a.name);
+  if (adhoc.some((a) => a.name.length > 80 || a.position.length > 6))
+    return { ok: false as const, error: "Names must be under 80 characters, positions under 6" };
+  if (!ids.length && !adhoc.length) return { ok: false as const, error: "Nothing to add" };
+  if (ids.length) {
+    const found = await db.select({ id: athletes.id }).from(athletes).where(inArray(athletes.id, ids));
+    if (found.length !== ids.length) return { ok: false as const, error: "Some athletes no longer exist" };
+  }
+  const created = adhoc.length
+    ? await db
+        .insert(athletes)
+        .values(adhoc.map((a) => ({ ...a, avatarSeed: crypto.randomUUID().slice(0, 10) })))
+        .returning({ id: athletes.id })
+    : [];
+  if (created.length && Number.isInteger(season))
+    await db
+      .insert(rosterEntries)
+      .values(created.map((c) => ({ season: season!, athleteId: c.id })))
+      .onConflictDoNothing();
+  await db
+    .insert(testingSessionAthletes)
+    .values([...ids, ...created.map((c) => c.id)].map((athleteId) => ({ sessionId, athleteId })))
+    .onConflictDoNothing();
+  revalidatePath("/", "layout");
+  return { ok: true as const, added: ids.length + created.length };
+}
+
+export async function removeSessionAthlete(sessionId: number, athleteId: number) {
+  if (!(await sessionExists(sessionId))) return { ok: false as const, error: "Unknown session" };
+  await db
+    .delete(testingSessionAthletes)
+    .where(and(eq(testingSessionAthletes.sessionId, sessionId), eq(testingSessionAthletes.athleteId, athleteId)));
+  revalidatePath("/", "layout");
+  return { ok: true as const };
+}
+
+export async function updateAthlete(input: { id: number; name: string; position: string }) {
+  const name = input.name.trim();
+  const position = input.position.trim().toUpperCase();
+  if (!Number.isInteger(input.id)) return { ok: false as const, error: "Unknown athlete" };
+  if (!name || name.length > 80) return { ok: false as const, error: "Enter a name" };
+  if (!position || position.length > 6) return { ok: false as const, error: "Enter a position like WR" };
+  const [row] = await db.update(athletes).set({ name, position }).where(eq(athletes.id, input.id)).returning();
+  if (!row) return { ok: false as const, error: "Unknown athlete" };
+  revalidatePath("/", "layout");
+  return { ok: true as const, athlete: row };
+}
+
+/** Replaces the seasons an athlete is on the roster for, with their class each season. */
+export async function setAthleteRosters(input: {
+  athleteId: number;
+  entries: { season: number; classYear: string | null }[];
+}) {
+  if (!Number.isInteger(input.athleteId)) return { ok: false as const, error: "Unknown athlete" };
+  const entries = input.entries.map((e) => ({ season: e.season, classYear: e.classYear?.trim() || null }));
+  if (entries.some((e) => !Number.isInteger(e.season) || e.season < 2000 || e.season > 2100))
+    return { ok: false as const, error: "Seasons must be years" };
+  if (entries.some((e) => (e.classYear?.length ?? 0) > 20)) return { ok: false as const, error: "Class is too long" };
+  if (new Set(entries.map((e) => e.season)).size !== entries.length)
+    return { ok: false as const, error: "Each season can only be listed once" };
+  const [athlete] = await db.select({ id: athletes.id }).from(athletes).where(eq(athletes.id, input.athleteId));
+  if (!athlete) return { ok: false as const, error: "Unknown athlete" };
+
+  await db.delete(rosterEntries).where(eq(rosterEntries.athleteId, input.athleteId));
+  if (entries.length)
+    await db.insert(rosterEntries).values(entries.map((e) => ({ ...e, athleteId: input.athleteId })));
   revalidatePath("/", "layout");
   return { ok: true as const };
 }

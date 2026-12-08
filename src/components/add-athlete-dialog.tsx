@@ -18,7 +18,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function AddAthleteDialog({ variant = "default" }: { variant?: "default" | "outline" }) {
+export function AddAthleteDialog({
+  variant = "default",
+  season,
+}: {
+  variant?: "default" | "outline";
+  /** Add them to this season's roster too. */
+  season?: number;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
@@ -32,6 +39,7 @@ export function AddAthleteDialog({ variant = "default" }: { variant?: "default" 
         name: String(f.get("name") ?? ""),
         position: String(f.get("position") ?? ""),
         classYear: String(f.get("classYear") ?? "") || null,
+        season,
       });
       if (!res.ok) {
         setError(res.error);
@@ -47,13 +55,16 @@ export function AddAthleteDialog({ variant = "default" }: { variant?: "default" 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant={variant} />}>
-        <UserPlus /> Add athlete
+        <UserPlus /> Add Athlete
       </DialogTrigger>
       <DialogContent>
         <form onSubmit={onSubmit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>Add athlete</DialogTitle>
-            <DialogDescription>They&apos;ll get an illustrated avatar automatically.</DialogDescription>
+            <DialogTitle>Add Athlete</DialogTitle>
+            <DialogDescription>
+              {season ? `They join the ${season} roster` : "They join the roster"} and get an illustrated avatar
+              automatically.
+            </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
             <Label htmlFor="name">Name</Label>
@@ -72,7 +83,7 @@ export function AddAthleteDialog({ variant = "default" }: { variant?: "default" 
           {error && <p className="text-sm text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="submit" disabled={pending}>
-              {pending ? "Adding…" : "Add athlete"}
+              {pending ? "Adding…" : "Add Athlete"}
             </Button>
           </DialogFooter>
         </form>

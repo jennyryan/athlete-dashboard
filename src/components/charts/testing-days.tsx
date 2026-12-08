@@ -44,8 +44,8 @@ export function TestingDaysChart({ days }: { days: Day[] }) {
               <TooltipCard
                 title={format(parseISO(d.date), "EEE, MMM d, yyyy")}
                 rows={[
-                  { key: "a", label: "athletes tested", value: String(d.athletes), color: "var(--chart-1)" },
-                  { key: "r", label: "results", value: String(d.results), color: "var(--chart-1)" },
+                  { key: "a", label: "Athletes Tested", value: String(d.athletes), color: "var(--chart-1)" },
+                  { key: "r", label: "Results", value: String(d.results), color: "var(--chart-1)" },
                 ]}
               />
             );

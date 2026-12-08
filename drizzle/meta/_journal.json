@@ -15,6 +15,20 @@
       "when": 1796144053221,
       "tag": "0001_athlete_height",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796151851096,
+      "tag": "0002_testing_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796155484935,
+      "tag": "0003_roster_seasons",
+      "breakpoints": true
     }
   ]
 }

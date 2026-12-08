@@ -3,9 +3,9 @@
 An interactive dashboard for college athlete strength, power and speed testing. The roster's positions, class years, heights and weights come from a real 2026 college football roster, but **every name is made up, photos are illustrated avatars, and all test results are generated**. Jersey numbers, hometowns and schools are left out so no athlete can be matched to a real player.
 
 - **Team:** leaderboards by test and position, the latest testing day's biggest gains, and testing-day history
-- **Athletes:** a searchable roster with each athlete's overall score
+- **Athletes:** season rosters (an athlete can be on several), each searchable with the athlete's class that season and overall score
 - **Athlete profile:** a trend chart with team and position averages, a radar profile and a first-vs-latest trend report
-- **Enter data:** a spreadsheet-style grid for logging a testing day, plus Excel/CSV import with a preview
+- **Testing sessions:** start a named session (dates, tests, roster and ad hoc athletes), see its progress at a glance, and log results in a spreadsheet-style grid; open and completed sessions are kept, plus Excel/CSV import with a preview
 - **Tests:** edit units, "lower is better" and the range used for 0–100 scores
 
 Built with Next.js 16, shadcn/ui, Recharts (via shadcn charts), Motion, Drizzle ORM and Postgres (Neon or the built-in local database).

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 const LINKS = [
   { href: "/", label: "Team", icon: Activity },
   { href: "/athletes", label: "Athletes", icon: Users },
-  { href: "/entry", label: "Enter data", icon: ClipboardPen },
+  { href: "/entry", label: "Testing Sessions", icon: ClipboardPen },
   { href: "/tests", label: "Tests", icon: Gauge },
 ];
 

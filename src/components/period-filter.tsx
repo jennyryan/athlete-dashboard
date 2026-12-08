@@ -34,14 +34,14 @@ export function PeriodFilter({
     startTransition(() => router.push(periodHref(pathname, y, s), { scroll: false }));
 
   const years = [...new Set(sessions.map((s) => s.date.slice(0, 4)))].sort().reverse();
-  const yearItems = [{ value: ALL, label: "All years" }, ...years.map((y) => ({ value: y, label: y }))];
+  const yearItems = [{ value: ALL, label: "All Years" }, ...years.map((y) => ({ value: y, label: y }))];
 
   const visible = sessions.filter((s) => !year || s.date.startsWith(year)).reverse();
   const sessionItems = [
-    { value: ALL, label: year ? `All ${year} sessions` : "All sessions" },
+    { value: ALL, label: year ? `All ${year} Sessions` : "All Sessions" },
     ...visible.map((s) => ({
       value: s.date,
-      label: `${format(parseISO(s.date), "MMM d, yyyy")} · ${s.athletes} athletes`,
+      label: `${format(parseISO(s.date), "MMM d, yyyy")} · ${s.athletes} Athletes`,
     })),
   ];
 

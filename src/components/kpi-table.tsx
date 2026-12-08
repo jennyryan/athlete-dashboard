@@ -50,7 +50,7 @@ export function KpiTable({ summaries }: { summaries: TestSummary[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Trend report</CardTitle>
+        <CardTitle>Trend Report</CardTitle>
         <CardDescription>
           First and latest result for every test. Change is shown so that green always means better, including
           sprint times going down. Sparklines put better results higher.

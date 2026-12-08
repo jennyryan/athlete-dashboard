@@ -70,7 +70,7 @@ export function Leaderboard({
 
   if (!test) return null;
   const testItems = scorable.map((t) => ({ value: String(t.id), label: t.name }));
-  const posItems = [{ value: ALL, label: "All positions" }, ...positions.map((p) => ({ value: p, label: p }))];
+  const posItems = [{ value: ALL, label: "All Positions" }, ...positions.map((p) => ({ value: p, label: p }))];
 
   return (
     <div className="grid gap-6 lg:grid-cols-5">
@@ -148,7 +148,7 @@ export function Leaderboard({
                         title={`${d.name} · ${d.position}`}
                         rows={[
                           { key: "v", label: test.name, value: formatValue(d.value, test), color: "var(--chart-1)" },
-                          { key: "s", label: "score (0–100)", value: String(Math.round(d.score)), color: "var(--chart-1)" },
+                          { key: "s", label: "Score (0–100)", value: String(Math.round(d.score)), color: "var(--chart-1)" },
                         ]}
                       />
                     );
@@ -183,7 +183,7 @@ export function Leaderboard({
 
       <Card className="lg:col-span-2">
         <CardHeader>
-          <CardTitle>By position</CardTitle>
+          <CardTitle>By Position</CardTitle>
           <CardDescription>Average {test.name} score (0–100) for each position group.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -200,7 +200,7 @@ export function Leaderboard({
                   return (
                     <TooltipCard
                       title={`${d.pos} · ${d.n} athletes`}
-                      rows={[{ key: "s", label: "average score", value: String(d.score), color: "var(--chart-1)" }]}
+                      rows={[{ key: "s", label: "Average Score", value: String(d.score), color: "var(--chart-1)" }]}
                     />
                   );
                 }}

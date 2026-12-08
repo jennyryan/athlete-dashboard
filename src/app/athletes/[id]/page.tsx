@@ -20,7 +20,7 @@ export default function AthletePage({ params }: PageProps<"/athletes/[id]">) {
   return (
     <>
       <Link href="/athletes" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> All athletes
+        <ArrowLeft className="size-4" /> All Athletes
       </Link>
       <Suspense fallback={<ProfileSkeleton />}>
         <Profile params={params} />
@@ -60,7 +60,7 @@ async function Profile({ params }: { params: PageProps<"/athletes/[id]">["params
             </div>
           </div>
           <Stagger className="grid flex-1 grid-cols-2 gap-3 sm:ml-auto sm:max-w-xl sm:grid-cols-4">
-            <Stat label="Overall score" hint="Average 0–100 across tests">
+            <Stat label="Overall Score" hint="Average 0–100 across tests">
               {overall === null ? "—" : <AnimatedNumber value={Math.round(overall)} />}
             </Stat>
             <Stat label="Improved" hint="Tests better than first result">
@@ -73,10 +73,10 @@ async function Profile({ params }: { params: PageProps<"/athletes/[id]">["params
                 "—"
               )}
             </Stat>
-            <Stat label="Results logged">
+            <Stat label="Results Logged">
               <AnimatedNumber value={totalResults} />
             </Stat>
-            <Stat label="Last tested">
+            <Stat label="Last Tested">
               <span className="text-lg">{lastTested ? format(parseISO(lastTested), "MMM d, yyyy") : "—"}</span>
             </Stat>
           </Stagger>
@@ -88,7 +88,7 @@ async function Profile({ params }: { params: PageProps<"/athletes/[id]">["params
           <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
             <p className="text-muted-foreground">No results for {athlete.name} yet.</p>
             <Link href="/entry" className={buttonVariants()}>
-              <ClipboardPen /> Enter results
+              <ClipboardPen /> Enter Results
             </Link>
           </CardContent>
         </Card>

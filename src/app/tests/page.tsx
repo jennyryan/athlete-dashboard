@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AddTestDialog } from "@/components/add-test-dialog";
 import { PageHeader } from "@/components/page-header";
 import { TestsEditor } from "@/components/tests-editor";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,7 +11,9 @@ export default function TestsPage() {
       <PageHeader
         title="Tests"
         description="Every score is where a result sits between the value that scores 0 and the value that scores 100. Results outside the range are capped."
-      />
+      >
+        <AddTestDialog />
+      </PageHeader>
       <Suspense fallback={<Skeleton className="h-[600px] rounded-xl" />}>
         <Tests />
       </Suspense>
