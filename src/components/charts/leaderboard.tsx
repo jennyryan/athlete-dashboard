@@ -20,10 +20,13 @@ export function Leaderboard({
   tests,
   athletes,
   boards,
+  period = null,
 }: {
   tests: TestInfo[];
   athletes: AthleteLite[];
   boards: Board[];
+  /** e.g. "in 2024" or "on Apr 29, 2025"; null for all time. */
+  period?: string | null;
 }) {
   const router = useRouter();
   const scorable = tests.filter((t) => t.slug !== "bw" && (boards.find((b) => b.testId === t.id)?.entries.length ?? 0) > 0);
@@ -67,7 +70,7 @@ export function Leaderboard({
 
   if (!test) return null;
   const testItems = scorable.map((t) => ({ value: String(t.id), label: t.name }));
-  const posItems = [{ value: ALL, label: "All positions" }, ...positions.map((p) => ({ value: p, label: p }))];
+  const posItems = [{ value: ALL, label: "All Positions" }, ...positions.map((p) => ({ value: p, label: p }))];
 
   return (
     <div className="grid gap-6 lg:grid-cols-5">
@@ -76,7 +79,8 @@ export function Leaderboard({
           <div>
             <CardTitle>Leaderboard</CardTitle>
             <CardDescription>
-              Top 10 by {mode === "best" ? "personal best" : "most recent result"}. Click a bar to open the athlete.
+              Top 10 by {mode === "best" ? "best result" : "most recent result"}
+              {period ? ` ${period}` : ""}. Click a bar to open the athlete.
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -118,7 +122,7 @@ export function Leaderboard({
           ) : (
             <ChartContainer config={{}} className="aspect-auto w-full" style={{ height: 40 + top.length * 34 }}>
               <BarChart
-                key={`${test.id}-${position}-${mode}`}
+                key={`${test.id}-${position}-${mode}-${period}`}
                 data={top}
                 layout="vertical"
                 margin={{ top: 0, right: 72, bottom: 0, left: 0 }}
@@ -144,7 +148,7 @@ export function Leaderboard({
                         title={`${d.name} · ${d.position}`}
                         rows={[
                           { key: "v", label: test.name, value: formatValue(d.value, test), color: "var(--chart-1)" },
-                          { key: "s", label: "score (0–100)", value: String(Math.round(d.score)), color: "var(--chart-1)" },
+                          { key: "s", label: "Score (0–100)", value: String(Math.round(d.score)), color: "var(--chart-1)" },
                         ]}
                       />
                     );
@@ -179,12 +183,12 @@ export function Leaderboard({
 
       <Card className="lg:col-span-2">
         <CardHeader>
-          <CardTitle>By position</CardTitle>
+          <CardTitle>By Position</CardTitle>
           <CardDescription>Average {test.name} score (0–100) for each position group.</CardDescription>
         </CardHeader>
         <CardContent>
           <ChartContainer config={{}} className="aspect-auto h-80 w-full">
-            <BarChart key={`${test.id}-${mode}`} data={byPosition} margin={{ top: 20, right: 4, bottom: 0, left: -20 }}>
+            <BarChart key={`${test.id}-${mode}-${period}`} data={byPosition} margin={{ top: 20, right: 4, bottom: 0, left: -20 }}>
               <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
               <XAxis dataKey="pos" tickLine={false} axisLine={{ stroke: "var(--chart-grid)" }} tick={{ fontSize: 11 }} />
               <YAxis domain={[0, 100]} tickLine={false} axisLine={false} ticks={[0, 25, 50, 75, 100]} />
@@ -196,7 +200,7 @@ export function Leaderboard({
                   return (
                     <TooltipCard
                       title={`${d.pos} · ${d.n} athletes`}
-                      rows={[{ key: "s", label: "average score", value: String(d.score), color: "var(--chart-1)" }]}
+                      rows={[{ key: "s", label: "Average Score", value: String(d.score), color: "var(--chart-1)" }]}
                     />
                   );
                 }}

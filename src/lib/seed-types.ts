@@ -18,9 +18,21 @@ export type SeedFile = {
     key: string;
     name: string;
     classYear: string | null;
+    heightIn?: number | null;
     sport: string;
     position: string;
     avatarSeed: string;
+  }[];
+  /** Each season's roster, with the athlete's class that season. Optional for older seed files. */
+  rosters?: { season: number; athletes: { key: string; classYear: string | null }[] }[];
+  /** Named testing sessions. Optional so older seed files still load. */
+  sessions?: {
+    name: string;
+    startDate: string;
+    endDate: string;
+    completed: boolean;
+    tests: string[];
+    athletes: string[];
   }[];
   results: {
     athlete: string;

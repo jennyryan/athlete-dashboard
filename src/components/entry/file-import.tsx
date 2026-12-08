@@ -153,7 +153,7 @@ export function FileImport({ tests, athletes }: { tests: TestInfo[]; athletes: A
     <div className="grid gap-4">
       <Card>
         <CardHeader>
-          <CardTitle>Import a spreadsheet</CardTitle>
+          <CardTitle>Import a Spreadsheet</CardTitle>
           <CardDescription>
             Upload an .xlsx or .csv laid out like the original Data tab: one row per athlete per date, one column per
             test. Existing results for the same athlete, test and date are replaced.
@@ -200,7 +200,7 @@ export function FileImport({ tests, athletes }: { tests: TestInfo[]; athletes: A
           </div>
           <div>
             <Button variant="outline" onClick={downloadTemplate}>
-              <Download /> Download template
+              <Download /> Download Template
             </Button>
             <span className="ml-3 text-xs text-muted-foreground">Pre-filled with the roster and today&apos;s date.</span>
           </div>
@@ -219,9 +219,9 @@ export function FileImport({ tests, athletes }: { tests: TestInfo[]; athletes: A
             <CardContent className="grid gap-4">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <Summary label="Results" value={parsed.rows.length} />
-                <Summary label="Testing days" value={days.length} />
-                <Summary label="Known athletes" value={parsed.matchedAthletes} />
-                <Summary label="New athletes" value={parsed.newAthletes.length} />
+                <Summary label="Testing Days" value={days.length} />
+                <Summary label="Known Athletes" value={parsed.matchedAthletes} />
+                <Summary label="New Athletes" value={parsed.newAthletes.length} />
               </div>
               <div className="flex flex-wrap gap-1.5 text-xs">
                 {parsed.testColumns.map((t) => (
@@ -237,7 +237,7 @@ export function FileImport({ tests, athletes }: { tests: TestInfo[]; athletes: A
               </div>
               {parsed.newAthletes.length > 0 && (
                 <p className="text-sm">
-                  <span className="font-medium">Will be added: </span>
+                  <span className="font-medium">Will Be Added: </span>
                   <span className="text-muted-foreground">
                     {parsed.newAthletes.map((a) => a.name).slice(0, 12).join(", ")}
                     {parsed.newAthletes.length > 12 && ` and ${parsed.newAthletes.length - 12} more`}
@@ -247,7 +247,7 @@ export function FileImport({ tests, athletes }: { tests: TestInfo[]; athletes: A
               {parsed.problems.length > 0 && (
                 <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
                   <div className="font-medium text-destructive">
-                    {parsed.problems.length} {parsed.problems.length === 1 ? "cell" : "cells"} skipped
+                    {parsed.problems.length} {parsed.problems.length === 1 ? "Cell" : "Cells"} Skipped
                   </div>
                   <ul className="mt-1 list-disc pl-5 text-muted-foreground">
                     {parsed.problems.slice(0, 6).map((p) => (
@@ -290,7 +290,7 @@ export function FileImport({ tests, athletes }: { tests: TestInfo[]; athletes: A
                   Cancel
                 </Button>
                 <Button onClick={doImport} disabled={pending || parsed.rows.length === 0}>
-                  {pending ? "Importing…" : `Import ${parsed.rows.length} results`}
+                  {pending ? "Importing…" : `Import ${parsed.rows.length} Results`}
                 </Button>
               </div>
             </CardContent>

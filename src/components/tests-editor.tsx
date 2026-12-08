@@ -21,11 +21,12 @@ export function TestsEditor({ tests }: { tests: Row[] }) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-4">Test</TableHead>
+            <TableHead className="pl-4">Category</TableHead>
+            <TableHead>Test</TableHead>
             <TableHead>Unit</TableHead>
-            <TableHead>Lower is better</TableHead>
-            <TableHead>Score range (0 → 100)</TableHead>
-            <TableHead>Data seen</TableHead>
+            <TableHead>Lower Is Better</TableHead>
+            <TableHead>Scoring Standards (0 → 100)</TableHead>
+            <TableHead>Data Seen</TableHead>
             <TableHead className="pr-4" />
           </TableRow>
         </TableHeader>
@@ -76,12 +77,10 @@ function TestRow({ test }: { test: Row }) {
   return (
     <TableRow>
       <TableCell className="pl-4">
-        <div className="flex min-w-52 flex-col items-start gap-1">
-          <Input value={name} onChange={(e) => setName(e.target.value)} className="h-8" aria-label="Test name" />
-          <Badge variant="outline" className="text-[10px]">
-            {test.category}
-          </Badge>
-        </div>
+        <Badge variant="outline">{test.category}</Badge>
+      </TableCell>
+      <TableCell>
+        <Input value={name} onChange={(e) => setName(e.target.value)} className="h-8 min-w-52" aria-label="Test name" />
       </TableCell>
       <TableCell>
         <Input value={unit} onChange={(e) => setUnit(e.target.value)} className="h-8 w-20" aria-label="Unit" />

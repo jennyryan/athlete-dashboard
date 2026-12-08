@@ -13,9 +13,9 @@ import { formatValue } from "@/lib/scoring";
 import { TooltipCard } from "./chart-tooltip";
 
 const RANGES = [
-  { value: "all", label: "All time" },
-  { value: "2y", label: "Last 2 years" },
-  { value: "1y", label: "Last 12 months" },
+  { value: "all", label: "All Time" },
+  { value: "2y", label: "Last 2 Years" },
+  { value: "1y", label: "Last 12 Months" },
 ];
 
 const SERIES = {
@@ -55,8 +55,8 @@ export function TrendChart({
   const test = summary.test;
   const config = {
     athlete: { label: athleteName, color: SERIES.athlete.color },
-    team: { label: "Team average", color: SERIES.team.color },
-    position: { label: `${position} average`, color: SERIES.position.color },
+    team: { label: "Team Average", color: SERIES.team.color },
+    position: { label: `${position} Average`, color: SERIES.position.color },
   } satisfies ChartConfig;
 
   const legend = [
@@ -69,7 +69,7 @@ export function TrendChart({
     <Card>
       <CardHeader className="gap-3">
         <div>
-          <CardTitle>{test.name} over time</CardTitle>
+          <CardTitle>{test.name} Over Time</CardTitle>
           <CardDescription>
             Each point is a testing day, compared with everyone who tested that day.
             {test.lowerIsBetter && " Lower is better."}
@@ -105,10 +105,10 @@ export function TrendChart({
             </SelectContent>
           </Select>
           <Label className="gap-2 text-sm font-normal">
-            <Switch checked={showTeam} onCheckedChange={setShowTeam} /> Team avg
+            <Switch checked={showTeam} onCheckedChange={setShowTeam} /> Team Avg
           </Label>
           <Label className="gap-2 text-sm font-normal">
-            <Switch checked={showPos} onCheckedChange={setShowPos} /> {position} avg
+            <Switch checked={showPos} onCheckedChange={setShowPos} /> {position} Avg
           </Label>
         </div>
       </CardHeader>

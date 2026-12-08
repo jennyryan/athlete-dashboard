@@ -45,7 +45,7 @@ export function ProfileRadar({ summaries, athleteName }: { summaries: TestSummar
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Athlete profile</CardTitle>
+        <CardTitle>Athlete Profile</CardTitle>
         <CardDescription>
           Latest result in each test, scored 0–100 against the team&apos;s range. Pick 3–8 tests.
         </CardDescription>
@@ -62,7 +62,7 @@ export function ProfileRadar({ summaries, athleteName }: { summaries: TestSummar
                 onClick={() => toggle(s.test.slug)}
                 className={cn(
                   "rounded-full border px-2.5 py-1 text-xs transition-colors",
-                  on ? "border-foreground/20 bg-foreground text-background" : "text-muted-foreground hover:bg-muted",
+                  on ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
                 )}
               >
                 {s.test.name}
@@ -75,7 +75,7 @@ export function ProfileRadar({ summaries, athleteName }: { summaries: TestSummar
             <span className="size-2.5 rounded-sm bg-chart-1" /> {athleteName}
           </li>
           <li className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-sm bg-chart-2" /> Team average
+            <span className="size-2.5 rounded-sm bg-chart-2" /> Team Average
           </li>
         </ul>
         <ChartContainer config={{}} className="mx-auto aspect-square h-80 max-w-full">
@@ -99,7 +99,7 @@ export function ProfileRadar({ summaries, athleteName }: { summaries: TestSummar
                       },
                       {
                         key: "t",
-                        label: "Team average",
+                        label: "Team Average",
                         value: s.teamAvgScore === null ? "—" : `${Math.round(s.teamAvgScore)}`,
                         color: "var(--chart-2)",
                       },

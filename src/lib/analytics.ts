@@ -88,27 +88,29 @@ export function buildAthleteProfile(data: Dataset, athleteId: number) {
 
 export type AthleteProfile = NonNullable<ReturnType<typeof buildAthleteProfile>>;
 
-/** Rows for the team page: each athlete's latest and best per test. */
-export function buildTeamOverview(data: Dataset) {
-  const dates = [...new Set(data.results.map((r) => r.testedOn))].sort();
+export type DateRange = { from: string; to: string } | null;
+
+/** Rows for the team page: each athlete's latest and best per test, within an optional date range. */
+export function buildTeamOverview(data: Dataset, range: DateRange = null) {
+  const inRange = (d: string) => !range || (d >= range.from && d <= range.to);
+  const allDates = [...new Set(data.results.map((r) => r.testedOn))].sort();
+  const dates = allDates.filter(inRange);
   const lastDay = dates.at(-1) ?? null;
+  const scoped = data.results.filter((r) => inRange(r.testedOn));
 
   const leaderboards = data.tests.map((test) => {
-    const perAthlete = new Map<number, { best: number; latest: number; latestDate: string; prev: number | null }>();
-    const rows = data.results
+    const perAthlete = new Map<number, { best: number; latest: number; latestDate: string }>();
+    const rows = scoped
       .filter((r) => r.testId === test.id && r.status === "ok" && r.value !== null)
       .sort((a, b) => a.testedOn.localeCompare(b.testedOn));
     for (const r of rows) {
       const v = r.value!;
       const cur = perAthlete.get(r.athleteId);
-      if (!cur) perAthlete.set(r.athleteId, { best: v, latest: v, latestDate: r.testedOn, prev: null });
-      else
-        perAthlete.set(r.athleteId, {
-          best: isBetter(v, cur.best, test) ? v : cur.best,
-          latest: v,
-          latestDate: r.testedOn,
-          prev: cur.latest,
-        });
+      perAthlete.set(r.athleteId, {
+        best: cur && !isBetter(v, cur.best, test) ? cur.best : v,
+        latest: v,
+        latestDate: r.testedOn,
+      });
     }
     return {
       testId: test.id,
@@ -121,40 +123,45 @@ export function buildTeamOverview(data: Dataset) {
     };
   });
 
-  // Most improved on the latest testing day: score change vs. the previous result.
+  // Most improved on the last testing day in range: score change vs. each athlete's
+  // previous result, which may come from before the range.
   const improvements: { athleteId: number; testId: number; from: number; to: number; delta: number }[] = [];
-  for (const board of leaderboards) {
-    const test = data.tests.find((t) => t.id === board.testId)!;
-    for (const e of board.entries) {
-      if (e.latestDate === lastDay && e.prev !== null) {
-        improvements.push({
-          athleteId: e.athleteId,
-          testId: test.id,
-          from: e.prev,
-          to: e.latest,
-          delta: score(e.latest, test) - score(e.prev, test),
-        });
-      }
+  if (lastDay) {
+    const valid = data.results
+      .filter((r) => r.status === "ok" && r.value !== null && r.testedOn <= lastDay)
+      .sort((a, b) => a.testedOn.localeCompare(b.testedOn));
+    const prev = new Map<string, number>();
+    const onDay = new Map<string, number>();
+    for (const r of valid) {
+      const k = `${r.athleteId}|${r.testId}`;
+      if (r.testedOn === lastDay) onDay.set(k, r.value!);
+      else prev.set(k, r.value!);
+    }
+    for (const [k, to] of onDay) {
+      const from = prev.get(k);
+      if (from === undefined) continue;
+      const [athleteId, testId] = k.split("|").map(Number);
+      const test = data.tests.find((t) => t.id === testId)!;
+      if (test.slug === "bw") continue; // body weight isn't scored, so it isn't a "gain"
+      improvements.push({ athleteId, testId, from, to, delta: score(to, test) - score(from, test) });
     }
   }
   improvements.sort((a, b) => b.delta - a.delta);
 
-  const testingDays = dates.map((d) => ({
-    date: d,
-    athletes: new Set(data.results.filter((r) => r.testedOn === d).map((r) => r.athleteId)).size,
-    results: data.results.filter((r) => r.testedOn === d).length,
-  }));
+  const testingDays = allDates.map((d) => {
+    const dayRows = data.results.filter((r) => r.testedOn === d);
+    return {
+      date: d,
+      athletes: new Set(dayRows.map((r) => r.athleteId)).size,
+      results: dayRows.length,
+      selected: inRange(d),
+    };
+  });
 
   return {
     lastDay,
     testingDays,
     leaderboards,
-    improvements: improvements.slice(0, 6),
-    totals: {
-      athletes: data.athletes.length,
-      results: data.results.filter((r) => r.status === "ok").length,
-      days: dates.length,
-      lastDayAthletes: testingDays.at(-1)?.athletes ?? 0,
-    },
+    improvements: improvements.filter((i) => i.delta > 0).slice(0, 6),
   };
 }

@@ -2,10 +2,11 @@
 
 import { format, parseISO } from "date-fns";
 import { AnimatePresence, motion } from "motion/react";
-import { Search } from "lucide-react";
+import { Pencil, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AthleteAvatar } from "@/components/athlete-avatar";
+import { EditRostersDialog, type RosterSeasonEntry } from "@/components/edit-rosters-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -19,9 +20,19 @@ export type RosterItem = {
   results: number;
   lastTested: string | null;
   score: number | null;
+  /** Every season this athlete is on the roster for. */
+  rosters: RosterSeasonEntry[];
 };
 
-export function RosterGrid({ athletes }: { athletes: RosterItem[] }) {
+export function RosterGrid({
+  athletes,
+  seasons,
+}: {
+  athletes: RosterItem[];
+  /** Seasons offered when editing rosters, newest first. */
+  seasons: { season: number; isNew: boolean }[];
+}) {
+  const [editing, setEditing] = useState<RosterItem | null>(null);
   const [q, setQ] = useState("");
   const [pos, setPos] = useState<string | null>(null);
   const positions = useMemo(
@@ -55,7 +66,7 @@ export function RosterGrid({ athletes }: { athletes: RosterItem[] }) {
               onClick={() => setPos(p)}
               className={cn(
                 "rounded-full border px-2.5 py-1 text-xs transition-colors",
-                pos === p ? "border-foreground/20 bg-foreground text-background" : "text-muted-foreground hover:bg-muted",
+                pos === p ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
               )}
             >
               {p ?? "All"}
@@ -73,6 +84,7 @@ export function RosterGrid({ athletes }: { athletes: RosterItem[] }) {
           {shown.map((a, i) => (
             <motion.div
               key={a.id}
+              className="group/card relative"
               layout
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1, transition: { delay: Math.min(i, 20) * 0.015 } }}
@@ -106,10 +118,20 @@ export function RosterGrid({ athletes }: { athletes: RosterItem[] }) {
                   </div>
                 )}
               </Link>
+              <button
+                type="button"
+                onClick={() => setEditing(a)}
+                aria-label={`Edit rosters for ${a.name}`}
+                title="Edit rosters"
+                className="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-md text-muted-foreground transition-opacity outline-none hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring pointer-fine:opacity-0 pointer-fine:group-hover/card:opacity-100"
+              >
+                <Pencil className="size-3.5" />
+              </button>
             </motion.div>
           ))}
         </AnimatePresence>
       </motion.div>
+      <EditRostersDialog athlete={editing} seasons={seasons} onClose={() => setEditing(null)} />
     </div>
   );
 }
