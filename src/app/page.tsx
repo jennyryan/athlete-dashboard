@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AthleteAvatar } from "@/components/athlete-avatar";
 import { Leaderboard } from "@/components/charts/leaderboard";
-import { TestingDaysChart } from "@/components/charts/testing-days";
 import { Stagger, StaggerItem } from "@/components/motion";
 import { PageHeader } from "@/components/page-header";
 import { PeriodFilter } from "@/components/period-filter";
@@ -71,8 +70,7 @@ async function TeamContent({ searchParams }: { searchParams: SearchParams }) {
         period={period}
       />
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-2">
+        <Card>
           <CardHeader>
             <CardTitle>Biggest Gains</CardTitle>
             <CardDescription>
@@ -85,7 +83,7 @@ async function TeamContent({ searchParams }: { searchParams: SearchParams }) {
             {team.improvements.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">Nobody improved on a retest that day.</p>
             ) : (
-              <Stagger className="grid gap-1">
+              <Stagger className="grid gap-1 md:grid-cols-2 xl:grid-cols-3">
                 {team.improvements.map((imp) => {
                   const a = athleteById.get(imp.athleteId)!;
                   const t = testById.get(imp.testId)!;
@@ -114,18 +112,6 @@ async function TeamContent({ searchParams }: { searchParams: SearchParams }) {
             )}
           </CardContent>
         </Card>
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle>Testing Days</CardTitle>
-            <CardDescription>
-              How many athletes tested on each day. Click a bar to view that session.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <TestingDaysChart days={team.testingDays} />
-          </CardContent>
-        </Card>
-      </div>
     </div>
     </>
   );
