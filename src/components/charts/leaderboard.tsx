@@ -73,8 +73,8 @@ export function Leaderboard({
   const posItems = [{ value: ALL, label: "All Positions" }, ...positions.map((p) => ({ value: p, label: p }))];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-5">
-      <Card className="lg:col-span-3">
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Card>
         <CardHeader className="gap-3">
           <div>
             <CardTitle>Leaderboard</CardTitle>
@@ -181,7 +181,7 @@ export function Leaderboard({
         </CardContent>
       </Card>
 
-      <Card className="lg:col-span-2">
+      <Card>
         <CardHeader>
           <CardTitle>By Position</CardTitle>
           <CardDescription>Average {test.name} score (0–100) for each position group.</CardDescription>
