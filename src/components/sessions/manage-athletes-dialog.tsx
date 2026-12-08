@@ -95,7 +95,9 @@ export function ManageAthletesDialog({
   function addNew() {
     const name = newName.trim();
     if (!name) return;
-    run(() => addSessionAthletes(sessionId, [], [{ name, position: newPos }], season), `Added ${name}`, () => {
+    // With no real rosters, `season` is the stand-in "everyone" roster, so don't start one.
+    const rosterSeason = rosters.length ? season : undefined;
+    run(() => addSessionAthletes(sessionId, [], [{ name, position: newPos }], rosterSeason), `Added ${name}`, () => {
       setNewName("");
       setNewPos("");
     });
@@ -246,7 +248,9 @@ export function ManageAthletesDialog({
               <UserPlus /> Add
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">They join the {season} roster and this session.</p>
+          <p className="text-xs text-muted-foreground">
+            {rosters.length ? `They join the ${season} roster and this session.` : "They join this session."}
+          </p>
         </form>
       </DialogContent>
     </Dialog>

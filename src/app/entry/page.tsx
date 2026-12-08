@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FileUp } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { FileImport } from "@/components/entry/file-import";
@@ -6,6 +6,7 @@ import { SessionGrid } from "@/components/sessions/session-grid";
 import { SessionPicker } from "@/components/sessions/session-picker";
 import { SessionSummary, type SessionStats } from "@/components/sessions/session-summary";
 import { StartSessionDialog } from "@/components/start-session-dialog";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDataset, getRosterEntries, getTestingSession, getTestingSessions } from "@/lib/data";
@@ -29,7 +30,7 @@ export default function TestingSessionsPage({ searchParams }: { searchParams: Se
   );
 }
 
-function Header({ picker }: { picker?: React.ReactNode }) {
+function Header({ picker, importHref }: { picker?: React.ReactNode; importHref?: string }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex flex-wrap items-center gap-3">
@@ -37,6 +38,11 @@ function Header({ picker }: { picker?: React.ReactNode }) {
         {picker}
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        {importHref && (
+          <Link href={importHref} className={buttonVariants({ variant: "outline" })}>
+            <FileUp /> Import Spreadsheet
+          </Link>
+        )}
         <StartSessionDialog label="Start New Session" />
       </div>
     </div>
@@ -91,7 +97,7 @@ async function Sessions({ searchParams }: { searchParams: SearchParams }) {
   if (!selected) {
     return (
       <>
-        <Header />
+        <Header importHref="?view=import" />
         <Card>
           <CardContent className="grid justify-items-center gap-3 py-16 text-center">
             <p className="font-medium">No Testing Sessions Yet</p>
@@ -134,6 +140,7 @@ async function Sessions({ searchParams }: { searchParams: SearchParams }) {
     <>
       <Header
         picker={<SessionPicker sessions={options} selectedId={selected.id} />}
+        importHref={`?session=${selected.id}&view=import`}
       />
       <div className="grid gap-4">
         <SessionSummary

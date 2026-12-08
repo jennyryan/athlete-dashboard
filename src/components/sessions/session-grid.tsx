@@ -59,12 +59,13 @@ export function SessionGrid({
   const router = useRouter();
   const [pending, start] = useTransition();
   const days = useMemo(() => daysBetween(session.startDate, session.endDate), [session]);
-  // New results go on today when it falls within the session, else its first day
-  // (or last day, for a completed session). Corrections keep their original day.
-  const [day] = useState(() => {
+  // New results go on the picked day: today when it falls within the session, the last
+  // day once the session is over, else its first day. Corrections keep their original day.
+  const [day, setDay] = useState(() => {
     const today = format(new Date(), "yyyy-MM-dd");
-    return days.includes(today) ? today : session.completed ? days.at(-1)! : days[0];
+    return days.includes(today) ? today : today > days.at(-1)! ? days.at(-1)! : days[0];
   });
+  const dayItems = days.map((d) => ({ value: d, label: format(parseISO(d), "EEE, MMM d") }));
   const [q, setQ] = useState("");
   const [pickedPositions, setPickedPositions] = useState<string[]>([]); // empty = all
   const [pickedTests, setPickedTests] = useState<string[]>([]); // test ids; empty = all
@@ -179,6 +180,21 @@ export function SessionGrid({
       <Card size="sm">
         <CardContent className="grid gap-3">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            {days.length > 1 && (
+              <Select items={dayItems} value={day} onValueChange={(v) => setDay(v as string)}>
+                <SelectTrigger className="w-60" aria-label="Day for new results">
+                  <span className="text-muted-foreground">New results on</span>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {dayItems.map((d) => (
+                    <SelectItem key={d.value} value={d.value}>
+                      {d.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
             <div className="relative lg:w-64">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input

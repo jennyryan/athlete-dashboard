@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { createTestingSession, getSessionOptions } from "@/app/actions";
+import { confirmDiscard } from "@/components/sessions/unsaved";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -45,6 +46,8 @@ export function StartSessionDialog({
   const [testIds, setTestIds] = useState<Set<number>>(new Set());
 
   function onOpenChange(next: boolean) {
+    // Starting a session leaves this page, which would drop unsaved results in the grid.
+    if (next && !confirmDiscard()) return;
     setOpen(next);
     setError(null);
     if (!next) return;

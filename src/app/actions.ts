@@ -8,6 +8,7 @@ import { athletes, results, rosterEntries, testingSessionAthletes, testingSessio
 // This is a demo with no login, so these actions only validate input.
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_SESSION_DAYS = 31;
 
 export type EntryInput = {
   athleteId: number;
@@ -81,9 +82,20 @@ export async function createAthlete(input: {
     })
     .returning();
   if (Number.isInteger(input.season))
-    await db.insert(rosterEntries).values({ season: input.season!, athleteId: row.id, classYear: row.classYear });
+    await joinRosters([{ season: input.season!, athleteId: row.id, classYear: row.classYear }]);
   revalidatePath("/", "layout");
   return { ok: true as const, athlete: row };
+}
+
+/**
+ * Puts new athletes on season rosters. Skipped while no rosters exist: then the
+ * Athletes page lists everyone, and a first roster entry would hide all the rest.
+ */
+async function joinRosters(entries: { season: number; athleteId: number; classYear?: string | null }[]) {
+  if (!entries.length) return;
+  const [anyRoster] = await db.select({ season: rosterEntries.season }).from(rosterEntries).limit(1);
+  if (!anyRoster) return;
+  await db.insert(rosterEntries).values(entries).onConflictDoNothing();
 }
 
 /** Creates any missing athletes by name, then upserts their results. Used by file import. */
@@ -106,6 +118,18 @@ export async function importRows(input: {
           )
           .returning()
       : [];
+  // New athletes join the roster of each year they have results in.
+  await joinRosters(
+    created.flatMap((a) =>
+      [
+        ...new Set(
+          input.rows
+            .filter((r) => r.athleteName.trim().slice(0, 80) === a.name && ISO_DATE.test(r.testedOn))
+            .map((r) => Number(r.testedOn.slice(0, 4))),
+        ),
+      ].map((season) => ({ season, athleteId: a.id })),
+    ),
+  );
 
   const names = [...new Set(input.rows.map((r) => r.athleteName))];
   const known = names.length
@@ -243,6 +267,8 @@ export async function createTestingSession(input: {
   if (!ISO_DATE.test(input.startDate) || !ISO_DATE.test(input.endDate))
     return { ok: false as const, error: "Pick a start and end date" };
   if (input.endDate < input.startDate) return { ok: false as const, error: "The end date is before the start date" };
+  if ((Date.parse(input.endDate) - Date.parse(input.startDate)) / 864e5 > MAX_SESSION_DAYS - 1)
+    return { ok: false as const, error: `A session can last at most ${MAX_SESSION_DAYS} days` };
 
   const testIds = [...new Set(input.testIds.filter(Number.isInteger))];
   if (!testIds.length) return { ok: false as const, error: "Pick at least one test" };
@@ -271,6 +297,7 @@ export async function createTestingSession(input: {
     .insert(testingSessions)
     .values({ name, startDate: input.startDate, endDate: input.endDate })
     .returning();
+  await joinRosters(created.map((c) => ({ season: Number(input.startDate.slice(0, 4)), athleteId: c.id })));
   const athleteIds = [...ids, ...created.map((c) => c.id)];
   if (athleteIds.length)
     await db.insert(testingSessionAthletes).values(athleteIds.map((athleteId) => ({ sessionId: session.id, athleteId })));
@@ -322,10 +349,15 @@ export async function addSessionAthletes(
   sessionId: number,
   athleteIds: number[],
   newAthletes: { name: string; position: string }[] = [],
-  /** New athletes also join this season's roster. */
+  /** New athletes also join this season's roster; defaults to the session's year. */
   season?: number,
 ) {
-  if (!(await sessionExists(sessionId))) return { ok: false as const, error: "Unknown session" };
+  if (!Number.isInteger(sessionId)) return { ok: false as const, error: "Unknown session" };
+  const [session] = await db
+    .select({ startDate: testingSessions.startDate })
+    .from(testingSessions)
+    .where(eq(testingSessions.id, sessionId));
+  if (!session) return { ok: false as const, error: "Unknown session" };
   const ids = [...new Set(athleteIds.filter(Number.isInteger))];
   const adhoc = newAthletes
     .map((a) => ({ name: a.name.trim(), position: (a.position.trim() || "—").toUpperCase() }))
@@ -343,11 +375,8 @@ export async function addSessionAthletes(
         .values(adhoc.map((a) => ({ ...a, avatarSeed: crypto.randomUUID().slice(0, 10) })))
         .returning({ id: athletes.id })
     : [];
-  if (created.length && Number.isInteger(season))
-    await db
-      .insert(rosterEntries)
-      .values(created.map((c) => ({ season: season!, athleteId: c.id })))
-      .onConflictDoNothing();
+  const rosterSeason = Number.isInteger(season) ? season! : Number(session.startDate.slice(0, 4));
+  await joinRosters(created.map((c) => ({ season: rosterSeason, athleteId: c.id })));
   await db
     .insert(testingSessionAthletes)
     .values([...ids, ...created.map((c) => c.id)].map((athleteId) => ({ sessionId, athleteId })))
