@@ -21,12 +21,12 @@ export function SiteNav() {
   return (
     <header className="sticky top-0 z-40 border-b border-primary/60 bg-nav text-nav-foreground">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6">
-        <Link href="/" className="mr-2 flex items-center gap-2 font-semibold tracking-tight">
+        <div className="mr-2 flex items-center gap-2 font-semibold tracking-tight">
           <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
             <Activity className="size-4" />
           </span>
           <span className="hidden sm:inline">Performance Lab</span>
-        </Link>
+        </div>
         <nav className="flex flex-1 items-center gap-1 overflow-x-auto">
           {LINKS.map(({ href, label, icon: Icon }) => {
             const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
